@@ -1,0 +1,10 @@
+FormalConjectures/Wikipedia/AlmostPerfectNumbers.lean
+d3dbc6f0a6e87ee69238d653b045db30ca5a6c63
+File SHA-256 f5255ff631a30c193dcc729ff464871bd77b931db0f6d9a6fe931febc3205719
+PASS exact equation and namespace in specification and proof
+def AlmostPerfect (n : ℕ) : Prop :=
+  1 + σ 1 n = 2 * n
+PASS certificate array equals Lean specification, finite result and payload
+PASS four certificate values in specification, Lean result and payload (334, 72, 195, 581)
+PASS exponents and limit in decoded payload
+PASS YAML parses and lists the same 11 theorems and 3 permitted dependencies as Comparator

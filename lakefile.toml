@@ -1,0 +1,21 @@
+name = "AlmostPerfectCount"
+version = "1.0.0"
+defaultTargets = ["Almost", "Solution", "Audit"]
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
+
+[[lean_lib]]
+name = "Almost"
+globs = ["Almost.+"]
+
+[[lean_lib]]
+name = "Solution"
+
+[[lean_lib]]
+name = "Challenge"
+
+[[lean_lib]]
+name = "Audit"

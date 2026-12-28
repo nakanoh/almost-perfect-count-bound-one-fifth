@@ -1,0 +1,19 @@
+Almost/Basic.lean: 21 lines, 558 bytes
+Almost/Certificate.lean: 78 lines, 2952 bytes
+Almost/Count.lean: 150 lines, 7083 bytes
+Almost/Defect.lean: 94 lines, 3939 bytes
+Almost/Dichotomy.lean: 103 lines, 4388 bytes
+Almost/Fibers.lean: 113 lines, 4456 bytes
+Almost/Finite.lean: 129 lines, 4716 bytes
+Almost/Residue.lean: 89 lines, 4260 bytes
+Almost/Scale.lean: 78 lines, 3301 bytes
+Almost/Select.lean: 185 lines, 8448 bytes
+Almost/Shape.lean: 84 lines, 3097 bytes
+Almost/Statistics.lean: 101 lines, 3782 bytes
+Almost/Support.lean: 161 lines, 7454 bytes
+Almost/Tail.lean: 41 lines, 1636 bytes
+Almost/UnitRoots.lean: 59 lines, 2737 bytes
+Audit.lean: 46 lines, 2088 bytes
+Challenge.lean: 100 lines, 3344 bytes
+Solution.lean: 38 lines, 1454 bytes
+PASS 18 regular Lean modules, 11 template holes only, 4 configuration keys

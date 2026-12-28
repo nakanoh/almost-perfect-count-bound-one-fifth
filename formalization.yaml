@@ -1,0 +1,108 @@
+schema_version: "0.4"
+
+project:
+  name: "Almost perfect integers up to X: the one-fifth upper exponent"
+  description: >-
+    An unconditional upper bound for the number of positive integers n at
+    most X with 1 + sigma(n) = 2n. The proof includes all powers of two.
+    It also certifies the full list of solutions through 200000.
+  license: "Apache-2.0"
+  authors:
+    - "nakanoh"
+  responsible_maintainers:
+    - "nakanoh"
+
+classification:
+  arxiv:
+    - "math.NT"
+  msc2020:
+    - "11A25"
+    - "11N37"
+
+sources:
+  - title: "Almost perfect integers, including the even case"
+    authors:
+      - "nakanoh"
+    type: "manuscript"
+    location: "audit/almost_perfect/proof.md"
+    relationship: "formalizes"
+  - title: "Non-Power-of-2 Almost Perfect Numbers Conjecture"
+    authors:
+      - "The Formal Conjectures Authors"
+    type: "software"
+    location: "https://github.com/google-deepmind/formal-conjectures/blob/d3dbc6f0a6e87ee69238d653b045db30ca5a6c63/FormalConjectures/Wikipedia/AlmostPerfectNumbers.lean"
+    relationship: "uses"
+
+automation:
+  methods:
+    - method: "agent"
+      framework: "OpenAI Codex"
+      models:
+        - "GPT-6"
+
+review:
+  status: "Machine-checked locally. No external peer review claimed."
+
+verification:
+  scope: >-
+    For every positive epsilon the complete count is eventually at most
+    X^(1/5 + epsilon), for natural and real cutoffs. The definition is the
+    predicate in the pinned question. Existence outside the powers of two
+    remains open. The independent specification is excluded from proof
+    dependencies. The solution has no external mathematical hypotheses.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms:
+    - "propext"
+    - "Quot.sound"
+    - "Classical.choice"
+
+declarations:
+  - lean: "AlmostPerfectNumbers.count_one_fifth"
+    module: "Solution"
+    status: "proved"
+    note: "The one-fifth upper exponent for natural cutoffs."
+  - lean: "AlmostPerfectNumbers.count_one_fifth_real"
+    module: "Solution"
+    status: "proved"
+    note: "The same estimate for real cutoffs with the integer floor."
+  - lean: "AlmostPerfectNumbers.count_lt_quarter"
+    module: "Solution"
+    status: "proved"
+    note: "The count is eventually strictly below the fourth root."
+  - lean: "AlmostPerfectNumbers.ap_odd_part"
+    module: "Almost.Shape"
+    status: "proved"
+    note: "The odd part of every solution is a square."
+  - lean: "AlmostPerfectNumbers.ap_pow_two"
+    module: "Almost.Shape"
+    status: "proved"
+    note: "All powers of two are almost perfect."
+  - lean: "AlmostPerfectNumbers.ap_finite_list"
+    module: "Almost.Finite"
+    status: "proved"
+    note: "Exact list of all eighteen solutions through 200000."
+  - lean: "AlmostPerfectNumbers.sigma_odd_part"
+    module: "Almost.Statistics"
+    status: "proved"
+    note: "Factorization and oddness of the divisor sum of a power of two times an odd square."
+  - lean: "AlmostPerfectNumbers.last_prime_identity"
+    module: "Almost.Fibers"
+    status: "proved"
+    note: "Integer identity for an extra coprime prime square."
+  - lean: "AlmostPerfectNumbers.unit_roots"
+    module: "Almost.UnitRoots"
+    status: "proved"
+    note: "At most two choices per distinct prime divisor of the odd modulus."
+  - lean: "AlmostPerfectNumbers.exponent_identities"
+    module: "Almost.Statistics"
+    status: "proved"
+    note: "The exact rational identities for the exponents."
+  - lean: "AlmostPerfectNumbers.audit_statistics"
+    module: "Almost.Statistics"
+    status: "proved"
+    note: "Recomputation of the four finite counters with the actual divisor sums."
+
+acknowledgements: >-
+  Based on the supplied Batch 13B audit. Formalized with AI assistance
+  using Lean 4 and Mathlib.

@@ -1,0 +1,173 @@
+name: Almost perfect integers
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Lean 4.36.0 and sandboxed comparison
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      LEAN_NUM_THREADS: "2"
+      MATHLIB_NO_CACHE_ON_UPDATE: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out main
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Verify SHA256SUMS and original audit inputs
+        run: |
+          echo '620f644a8ea5b88364cd0fe360f6e4336aa1951de2f452b567f9eee2740fa100  SHA256SUMS' | sha256sum --strict --check -
+          test "$(wc -l < SHA256SUMS)" -eq 47
+          sha256sum --strict --check SHA256SUMS
+          sha256sum --strict --check audit/source.SHA256SUMS
+          echo 'PASS 47 release hashes, manifest digest and 5 original inputs'
+
+      - name: Reject extra files, symlinks, temporary data and secrets
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re, subprocess
+          entries = Path("SHA256SUMS").read_text().splitlines()
+          expected = {s.split("  ", 1)[1] for s in entries}
+          expected.update({"SHA256SUMS", ".github/workflows/ci.yml"})
+          tracked = set(subprocess.check_output(["git", "ls-files", "-z"]).decode().split("\0")[:-1])
+          if len(tracked) != 49 or expected != tracked:
+              raise SystemExit("Unexpected release paths")
+          signatures = [
+              rb"-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----",
+              rb"gh[pousr]_[a-zA-Z0-9_]{30,}|github_pat_[a-zA-Z0-9_]{40,}",
+              rb"AKIA[A-Z0-9]{16}|ASIA[A-Z0-9]{16}|xox[baprs]-[\w-]{16,}|sk-[a-zA-Z0-9_-]{24,}",
+              rb"(?i)https?://[^/\s:@]+:[^/\s@]+@",
+              rb"(?i)authorization:\s*(?:bearer|basic|token)\s+[\w+./=-]{12,}",
+              rb"(?i)\b(?:password|token|api[_-]?key|secret|gh_token|github_token)\s*[:=]\s*[\x22\x27]?[\w+./=-]{12,}",
+          ]
+          for filename in sorted(tracked):
+              p = Path(filename)
+              if not p.is_file() or p.is_symlink() or any(d.is_symlink() for d in p.parents):
+                  raise SystemExit(f"Not a regular file: {p}")
+              if (p.name in {".env", "hosts.yml", ".netrc", ".DS_Store", "credentials"} or
+                  p.suffix in {".key", ".pem", ".swp", ".tmp", ".pyc", ".olean", ".ilean", ".zip"} or
+                  {".lake", "__pycache__"}.intersection(p.parts)):
+                  raise SystemExit(f"Unwanted file: {p}")
+              data = p.read_bytes()
+              if any(re.search(sig, data) for sig in signatures):
+                  raise SystemExit(f"Possible credential in {p} (match redacted)")
+          print("PASS 49 regular files, 48 original paths plus CI, no credential matches")
+          PY
+
+      - name: Check 18 module headers, line limits, prohibited tokens and comparator configuration
+        run: |
+          python3 scripts/check.py layout | tee "$RUNNER_TEMP/layout.log"
+          grep -Fq 'PASS 18 regular Lean modules' "$RUNNER_TEMP/layout.log"
+          test "$(wc -l < Challenge.lean)" -eq 100
+          test "$(wc -c < Challenge.lean)" -eq 3344
+          echo 'cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30  LICENSE' | sha256sum --strict --check -
+
+      - name: Replay the independent divisor sieve and 34 mutation tests
+        working-directory: audit/almost_perfect
+        run: |
+          (python3 verify.py && python3 tamper.py) | tee "$RUNNER_TEMP/finite.log"
+          diff -u verification.log "$RUNNER_TEMP/finite.log"
+
+      - name: Set up Lean from lean-toolchain
+        uses: leanprover/lean-action@841eaf6e2f0625d0822542fb7d8c2ebde453927c # v1
+        with:
+          auto-config: "false"
+          build: "false"
+          test: "false"
+          lint: "false"
+          use-mathlib-cache: "false"
+          use-github-cache: "false"
+
+      - name: Fetch the pinned Mathlib cache for the imported modules
+        run: |
+          lean --version
+          lake --version
+          mapfile -t deps < <(awk '$1=="import" && $2~/^Mathlib\./ {print $2}
+            $1=="public" && $2=="import" && $3~/^Mathlib\./ {print $3}' Almost/*.lean *.lean | sort -u)
+          test "${#deps[@]}" -gt 0
+          lake exe cache get "${deps[@]}"
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = fc4f59e577feb1a4956671bc04ac18aaaf8cd842
+          git diff --exit-code -- lake-manifest.json
+
+      - name: Build proofs with lake --wfail build
+        run: |
+          ulimit -s 65536
+          lake --wfail build
+
+      - name: Build the independent Challenge template
+        run: |
+          ulimit -s 65536
+          lake build Challenge
+
+      - name: Replay each of the 18 modules separately with leanchecker
+        run: |
+          ulimit -s 65536
+          lake env python3 scripts/check.py replay | tee "$RUNNER_TEMP/replay.log"
+          grep -Fxq 'PASS 18/18 modules replayed' "$RUNNER_TEMP/replay.log"
+
+      - name: Audit all 38 public theorems against the three standard axioms
+        run: |
+          ulimit -s 65536
+          lake env python3 scripts/check.py dependencies | tee "$RUNNER_TEMP/dependencies.log"
+          grep -Fxq 'PASS 38 statements, exact standard dependency set' "$RUNNER_TEMP/dependencies.log"
+
+      - name: Check system Bubblewrap and Linux namespaces
+        run: |
+          if ! command -v bwrap >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends bubblewrap
+          fi
+          test "$(command -v bwrap)" = /usr/bin/bwrap
+          dpkg-query -W bubblewrap
+          probe_namespace() {
+            /usr/bin/bwrap --unshare-all --ro-bind / / --dev /dev --proc /proc -- /usr/bin/true
+          }
+          if ! probe_namespace; then
+            # Ubuntu may require an AppArmor user namespace grant for this executable.
+            sudo apparmor_parser -r <<'PROFILE'
+          abi <abi/4.0>,
+          include <tunables/global>
+          profile bwrap /usr/bin/bwrap flags=(unconfined) {
+            userns,
+          }
+          PROFILE
+            probe_namespace
+          fi
+          echo 'PASS /usr/bin/bwrap --unshare-all'
+
+      - name: Compare all 11 theorems in the standard Linux sandbox
+        run: |
+          ulimit -s 65536
+          unset COMPARATOR_BWRAP
+          test "$(command -v bwrap)" = /usr/bin/bwrap
+          bwrap --version
+          echo 'Standard Linux sandbox: /usr/bin/bwrap (COMPARATOR_BWRAP unset)'
+          lake comparator 2>&1 | tee "$RUNNER_TEMP/comparator.log"
+          python3 - "$RUNNER_TEMP/comparator.log" <<'PY'
+          from pathlib import Path
+          import json, sys
+          log = Path(sys.argv[1]).read_text()
+          names = json.loads(Path("comparator.json").read_text())["theorem_names"]
+          for side in ("Challenge", "Solution"):
+              exports = [line for line in log.splitlines() if "Exporting #[" in line and line.endswith(" from " + side)]
+              if len(exports) != 1 or not set(names) <= set(exports[0].split("#[", 1)[1].split("]", 1)[0].split(", ")):
+                  raise SystemExit("Missing exported declarations from " + side)
+          if "Sandbox disabled" in log or "Lean default kernel accepts the solution" not in log or "Your solution is okay!" not in log:
+              raise SystemExit("Missing sandboxed acceptance")
+          print(f"PASS {len(names)}/11 theorems compared in the standard Linux sandbox")
+          PY
+          git diff --exit-code
+          sha256sum --strict -c --quiet SHA256SUMS

@@ -1,0 +1,22 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "AlmostPerfectNumbers.count_one_fifth",
+    "AlmostPerfectNumbers.count_one_fifth_real",
+    "AlmostPerfectNumbers.count_lt_quarter",
+    "AlmostPerfectNumbers.ap_odd_part",
+    "AlmostPerfectNumbers.ap_pow_two",
+    "AlmostPerfectNumbers.ap_finite_list",
+    "AlmostPerfectNumbers.sigma_odd_part",
+    "AlmostPerfectNumbers.last_prime_identity",
+    "AlmostPerfectNumbers.unit_roots",
+    "AlmostPerfectNumbers.exponent_identities",
+    "AlmostPerfectNumbers.audit_statistics"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}

@@ -1,0 +1,6 @@
+audit/almost_perfect/certificate.json: OK
+audit/almost_perfect/proof.md: OK
+audit/almost_perfect/tamper.py: OK
+audit/almost_perfect/verification.log: OK
+audit/almost_perfect/verify.py: OK
+PASS precise match to original verification.log
