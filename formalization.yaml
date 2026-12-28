@@ -7,10 +7,8 @@ project:
     most X with 1 + sigma(n) = 2n. The proof includes all powers of two.
     It also certifies the full list of solutions through 200000.
   license: "Apache-2.0"
-  authors:
-    - "nakanoh"
-  responsible_maintainers:
-    - "nakanoh"
+  authors: ["Hirofumi Nakano"]
+  responsible_maintainers: ["Hirofumi Nakano"]
 
 classification:
   arxiv:
