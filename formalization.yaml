@@ -1,4 +1,4 @@
-schema_version: "0.4"
+version: "v0.4"
 
 project:
   name: "Almost perfect integers up to X: the one-fifth upper exponent"

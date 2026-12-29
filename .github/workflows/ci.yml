@@ -28,7 +28,7 @@ jobs:
 
       - name: Verify SHA256SUMS and original audit inputs
         run: |
-          echo 'd424c6806a5bd0eb9171ccc991b2314a3234e32a455a686adb589ffdec7e0c8e  SHA256SUMS' | sha256sum --strict --check -
+          echo '5eb9b9df1966f97f912639fc1fcb5f6fa030f432cc3ac5e8f53eb6ee30255390  SHA256SUMS' | sha256sum --strict --check -
           test "$(wc -l < SHA256SUMS)" -eq 47
           sha256sum --strict --check SHA256SUMS
           sha256sum --strict --check audit/source.SHA256SUMS
